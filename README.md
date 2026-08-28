@@ -35,3 +35,30 @@ The easiest way to deploy your Next.js app is to use the [Vercel Platform](https
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
 # Texnomobile
+
+## Lidlar oqimi (baza yo'q)
+
+Bu loyihada ma'lumotlar bazasi yo'q. Bosh sahifadagi (`/`) forma yuborilganda:
+
+1. Lid Telegram botga (`TELEGRAM_BOT_TOKEN` / `TELEGRAM_CHAT_ID`) xabar sifatida yuboriladi.
+2. Shu bilan bir vaqtda Meta Conversions API'ga avtomatik `Lead` eventi ketadi, brauzerdagi
+   Facebook Pixel'i bilan bir xil `eventID` orqali (dublikatning oldi olinadi).
+
+Haqiqiy sotuv (to'lov) bo'lganda, `/purchase` sahifasi orqali qo'lda `Purchase` eventini
+Meta'ga yuborish mumkin — bu sahifa parol bilan himoyalangan (`CAPI_PURCHASE_PASSWORD`) va
+hech qanday bazaga bog'liq emas.
+
+Kerakli environment o'zgaruvchilar `.env.example` faylida ko'rsatilgan:
+
+```
+TELEGRAM_BOT_TOKEN=
+TELEGRAM_CHAT_ID=
+FB_PIXEL_ID=
+FB_ACCESS_TOKEN=
+CAPI_PURCHASE_PASSWORD=
+```
+
+**Muhim:** `FB_PIXEL_ID` qiymati `app/layout.tsx` ichidagi `fbq('init', '...')`
+qatorida qo'lda yozilgan Pixel ID bilan bir xil bo'lishi kerak — aks holda
+brauzer (Pixel) va server (CAPI) tomonidan yuborilgan `Lead` eventlari Meta
+tomonidan bitta emas, ikkita alohida lid sifatida hisoblanadi.

@@ -17,6 +17,8 @@ type LeadPayload = {
   utm_campaign?: string;
   utm_content?: string;
   utm_term?: string;
+  eventId?: string;
+  pageUrl?: string;
 };
 
 // Yordamchi funksiyalar
@@ -26,6 +28,14 @@ function normalizePhone(v: string) {
 
 function isValidPhone(v: string) {
   return /^\+?\d[\d\s()-]{7,}$/.test(v);
+}
+
+// Pixel (brauzer) va CAPI (server) uchun bir xil event ID — Meta shu orqali dublikatni aniqlaydi
+function generateEventId() {
+  if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
+    return crypto.randomUUID();
+  }
+  return `lead_${Date.now()}_${Math.random().toString(36).slice(2)}`;
 }
 
 function LeadForm() {
@@ -65,6 +75,9 @@ function LeadForm() {
       return;
     }
 
+    // Pixel va CAPI bir xil eventni bitta deb hisoblashi uchun umumiy ID
+    const eventId = generateEventId();
+
     // Payload yig'ish (UTM ma'lumotlari bilan)
     const payload: LeadPayload = {
       fullName: fullName.trim(),
@@ -76,6 +89,8 @@ function LeadForm() {
       utm_campaign: searchParams.get('utm_campaign') ?? '',
       utm_content: searchParams.get('utm_content') ?? '',
       utm_term: searchParams.get('utm_term') ?? '',
+      eventId,
+      pageUrl: typeof window !== 'undefined' ? window.location.href : undefined,
     };
 
     setLoading(true);
@@ -95,6 +110,11 @@ function LeadForm() {
 
       if (typeof window !== 'undefined') {
         sessionStorage.setItem('tb_name', payload.fullName);
+
+        // Meta Pixel (brauzer tomoni) — CAPI bilan bir xil eventID orqali dublikatning oldi olinadi
+        if (window.fbq) {
+          window.fbq('track', 'Lead', {}, { eventID: eventId });
+        }
       }
 
       setSent(true);
