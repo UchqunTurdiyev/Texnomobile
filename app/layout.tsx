@@ -30,7 +30,7 @@ export const metadata: Metadata = {
     template: "%s | Texnomobile",
   },
   description: "Eng so'nggi rusumdagi mobil telefonlar va aksessuarlar. Texnomobile bilan sifatli va arzon gadjetlarga ega bo'ling.",
-  keywords: ["telefonlar", "smartfonlar", "aksessuarlar", "Texnomobile"],
+  keywords: ["telefonlar", "smartfonlar", "aksessuarlar", "Texnomobile", "Perfektum"],
   openGraph: {
     title: "Texnomobile — Mobil olamidagi hamrohingiz",
     description: "Sifatli telefonlar va aksessuarlar markazi.",
