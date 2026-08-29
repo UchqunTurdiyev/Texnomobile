@@ -234,11 +234,11 @@ function LeadForm() {
       {/* Tezkor aloqa tugmalari */}
       <div className="flex gap-4 mt-4">
         <a
-          href="tel:+998941448444"
+          href="tel:+998770340222"
           className="flex items-center gap-2 bg-zinc-900 px-4 py-2 rounded-full border border-zinc-800 hover:border-[#ffce00] transition"
         >
           <FaPhoneAlt className="text-[#ffce00] text-sm" />
-          <span className="text-xs font-bold">+998 (94) 144-84-44</span>
+          <span className="text-xs font-bold">+998 (77) 034-02-22</span>
         </a>
       </div>
 
@@ -252,7 +252,7 @@ function LeadForm() {
           <FaInstagram size={20} />
         </a>
         <a
-          href="https://t.me/boostmobileuz_admin"
+          href="https://t.me/perfectmobileuz_admin"
           target="_blank"
           rel="noreferrer"
           className="p-3 bg-zinc-900 rounded-full border border-zinc-800 text-blue-400 hover:scale-110 transition"
