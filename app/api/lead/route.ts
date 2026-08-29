@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import crypto from "crypto";
+import { extractRequestSignals, sendMetaEvent } from "@/lib/meta-capi";
 
 // Next.js'ga bu route'ni hech qachon keshlamaslikni buyuramiz
 export const dynamic = "force-dynamic";
@@ -25,10 +26,6 @@ function escapeHtml(input: string | undefined | null): string {
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#039;");
-}
-
-function hashSha256(value: string): string {
-  return crypto.createHash("sha256").update(value.trim().toLowerCase()).digest("hex");
 }
 
 type LeadPayload = {
@@ -83,57 +80,35 @@ async function sendToTelegram(payload: LeadPayload) {
   }
 }
 
-// Meta Conversions API'ga "Lead" eventini yuborish (forma yuborilgan zahoti)
-async function sendMetaLead(payload: LeadPayload, eventId: string, eventSourceUrl?: string) {
-  const PIXEL_ID = process.env.FB_PIXEL_ID;
-  const ACCESS_TOKEN = process.env.FB_ACCESS_TOKEN;
+// Meta Conversions API'ga "Lead" eventini yuborish (forma yuborilgan zahoti).
+// Brauzerdagi Pixel bilan bir xil eventId orqali dublikat aniqlanadi;
+// _fbp/_fbc/IP/User-Agent esa match sifatini (EMQ) oshiradi.
+async function sendMetaLead(
+  payload: LeadPayload,
+  eventId: string,
+  requestSignals: ReturnType<typeof extractRequestSignals>,
+  eventSourceUrl?: string
+) {
+  const [firstName, ...rest] = payload.fullName.split(/\s+/).filter(Boolean);
 
-  if (!PIXEL_ID || !ACCESS_TOKEN) {
-    console.error("Meta CAPI sozlamalari topilmadi (FB_PIXEL_ID / FB_ACCESS_TOKEN .env da yo'q)");
-    return;
-  }
-
-  const digitsOnlyPhone = payload.phone.replace(/\D/g, "");
-
-  const body = {
-    data: [
-      {
-        event_name: "Lead",
-        event_time: Math.floor(Date.now() / 1000),
-        event_id: eventId,
-        action_source: "website",
-        ...(eventSourceUrl ? { event_source_url: eventSourceUrl } : {}),
-        user_data: {
-          ph: digitsOnlyPhone ? [hashSha256(digitsOnlyPhone)] : [],
-        },
-        custom_data: {
-          content_name: "TexnoBoost ariza",
-          utm_source: payload.utm_source || "",
-          utm_medium: payload.utm_medium || "",
-          utm_campaign: payload.utm_campaign || "",
-        },
-      },
-    ],
-  };
-
-  try {
-    const response = await fetch(
-      `https://graph.facebook.com/v19.0/${PIXEL_ID}/events?access_token=${ACCESS_TOKEN}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-      }
-    );
-    const result = await response.json();
-    if (!response.ok) {
-      console.error("Meta CAPI Lead xatosi:", result);
-    } else {
-      console.log("Meta CAPI Lead javobi:", result);
-    }
-  } catch (error) {
-    console.error("Meta CAPI Lead yuborishda xatolik:", error);
-  }
+  await sendMetaEvent({
+    eventName: "Lead",
+    eventId,
+    eventSourceUrl,
+    actionSource: "website",
+    requestSignals,
+    userData: {
+      phone: payload.phone,
+      firstName: firstName || undefined,
+      lastName: rest.length ? rest.join(" ") : undefined,
+    },
+    customData: {
+      content_name: "TexnoBoost ariza",
+      utm_source: payload.utm_source || "",
+      utm_medium: payload.utm_medium || "",
+      utm_campaign: payload.utm_campaign || "",
+    },
+  });
 }
 
 export async function POST(req: Request) {
@@ -171,12 +146,13 @@ export async function POST(req: Request) {
         : crypto.randomUUID();
 
     const eventSourceUrl = typeof body.pageUrl === "string" ? body.pageUrl : undefined;
+    const requestSignals = extractRequestSignals(req);
 
     // Baza yo'q — lid faqat Telegramga tushadi, Meta CAPI'ga esa "Lead" eventi ketadi.
     // Ikkalasi ham forma yuborilishini bloklamasligi uchun parallel va xatolarga chidamli.
     const [telegramResult, metaResult] = await Promise.allSettled([
       sendToTelegram(payload),
-      sendMetaLead(payload, eventId, eventSourceUrl),
+      sendMetaLead(payload, eventId, requestSignals, eventSourceUrl),
     ]);
 
     if (telegramResult.status === "rejected") {

@@ -1,18 +1,15 @@
 import { NextResponse } from "next/server";
 import crypto from "crypto";
+import { extractRequestSignals, sendMetaEvent } from "@/lib/meta-capi";
 
 // Bazasiz, qo'lda "Purchase" eventini Meta CAPI'ga yuborish uchun himoyalangan endpoint.
 // /purchase sahifasidagi forma shu route'ga murojaat qiladi (parol bilan).
 export const dynamic = "force-dynamic";
 
-function hashSha256(value: string): string {
-  return crypto.createHash("sha256").update(value.trim().toLowerCase()).digest("hex");
-}
-
 export async function POST(req: Request) {
   try {
     const body = await req.json().catch(() => ({}));
-    const { phone, name, value, currency = "UZS", password } = body ?? {};
+    const { phone, name, value, currency = "UZS", password, eventId } = body ?? {};
 
     const requiredPassword = process.env.CAPI_PURCHASE_PASSWORD;
     if (!requiredPassword) {
@@ -37,50 +34,35 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: false, error: "Summa noto'g'ri" }, { status: 400 });
     }
 
-    const PIXEL_ID = process.env.FB_PIXEL_ID;
-    const ACCESS_TOKEN = process.env.FB_ACCESS_TOKEN;
-    if (!PIXEL_ID || !ACCESS_TOKEN) {
-      console.error("Meta CAPI sozlamalari topilmadi (FB_PIXEL_ID / FB_ACCESS_TOKEN .env da yo'q)");
-      return NextResponse.json(
-        { ok: false, error: "Server sozlanmagan (FB_PIXEL_ID / FB_ACCESS_TOKEN yo'q)" },
-        { status: 500 }
-      );
+    const resolvedEventId =
+      typeof eventId === "string" && eventId.trim() ? eventId.trim() : crypto.randomUUID();
+
+    const [firstName, ...rest] =
+      typeof name === "string" ? name.split(/\s+/).filter(Boolean) : [];
+
+    const result = await sendMetaEvent({
+      eventName: "Purchase",
+      eventId: resolvedEventId,
+      // Qo'lda kiritilgan sotuv — brauzer sessiyasi yo'q, shuning uchun system_generated
+      actionSource: "system_generated",
+      requestSignals: extractRequestSignals(req),
+      userData: {
+        phone: digitsOnlyPhone,
+        firstName: firstName || undefined,
+        lastName: rest.length ? rest.join(" ") : undefined,
+      },
+      customData: {
+        value: numericValue,
+        currency: typeof currency === "string" && currency ? currency : "UZS",
+        content_name: typeof name === "string" ? name : "",
+      },
+    });
+
+    if (!result.ok) {
+      return NextResponse.json({ ok: false, error: result.error }, { status: 502 });
     }
 
-    const fbData = {
-      data: [
-        {
-          event_name: "Purchase",
-          event_time: Math.floor(Date.now() / 1000),
-          action_source: "system_generated",
-          user_data: {
-            ph: [hashSha256(digitsOnlyPhone)],
-          },
-          custom_data: {
-            value: numericValue,
-            currency: typeof currency === "string" && currency ? currency : "UZS",
-            content_name: typeof name === "string" ? name : "",
-          },
-        },
-      ],
-    };
-
-    const response = await fetch(
-      `https://graph.facebook.com/v19.0/${PIXEL_ID}/events?access_token=${ACCESS_TOKEN}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(fbData),
-      }
-    );
-
-    const result = await response.json();
-    if (!response.ok) {
-      console.error("Meta CAPI Purchase xatosi:", result);
-      return NextResponse.json({ ok: false, error: result }, { status: 502 });
-    }
-
-    return NextResponse.json({ ok: true, result });
+    return NextResponse.json({ ok: true, eventId: resolvedEventId, result: result.result });
   } catch (error) {
     console.error("Purchase yuborishda xatolik:", error);
     const message = error instanceof Error ? error.message : "Server xatosi";
