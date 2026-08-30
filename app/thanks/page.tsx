@@ -13,7 +13,7 @@ export default function ThanksPage() {
 
     // 10 soniyadan keyin Telegram-ga o'tish
     const timeout = setTimeout(() => {
-      window.location.href = 'https://t.me/boostmobileuz_admin'; // Sizning admin link
+      window.location.href = 'https://t.me/perfectmobileuz_admin'; // Sizning admin link
     }, 10000);
 
     return () => {
@@ -50,7 +50,7 @@ export default function ThanksPage() {
       </div>
 
       <a 
-        href="https://t.me/boostmobileuz_admin" 
+        href="https://t.me/perfectmobileuz_admin" 
         className="mt-10 text-[#ffce00] border border-[#ffce00] px-6 py-2 rounded-full hover:bg-[#ffce00] hover:text-black transition"
       >
         Kutmasdan o&apos;tish

@@ -30,7 +30,7 @@ export const metadata: Metadata = {
     template: "%s | Texnomobile",
   },
   description: "Eng so'nggi rusumdagi mobil telefonlar va aksessuarlar. Texnomobile bilan sifatli va arzon gadjetlarga ega bo'ling.",
-  keywords: ["telefonlar", "smartfonlar", "aksessuarlar", "Texnomobile"],
+  keywords: ["telefonlar", "smartfonlar", "aksessuarlar", "Texnomobile", "Perfektum"],
   openGraph: {
     title: "Texnomobile — Mobil olamidagi hamrohingiz",
     description: "Sifatli telefonlar va aksessuarlar markazi.",
@@ -46,6 +46,11 @@ export const metadata: Metadata = {
   },
 };
 
+// Pixel ID bitta joyda — .env dagi NEXT_PUBLIC_FB_PIXEL_ID.
+// Server (CAPI) tomonidagi FB_PIXEL_ID bilan bir xil qiymat bo'lishi shart,
+// aks holda Pixel va CAPI eventlari Meta tomonidan alohida hisoblanadi.
+const FB_PIXEL_ID = process.env.NEXT_PUBLIC_FB_PIXEL_ID;
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -57,11 +62,12 @@ export default function RootLayout({
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <head>
-        <Script
-          id="fb-pixel"
-          strategy="afterInteractive"
-          dangerouslySetInnerHTML={{
-            __html: `
+        {FB_PIXEL_ID ? (
+          <Script
+            id="fb-pixel"
+            strategy="afterInteractive"
+            dangerouslySetInnerHTML={{
+              __html: `
               !function(f,b,e,v,n,t,s)
               {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
               n.callMethod.apply(n,arguments):n.queue.push(arguments)};
@@ -70,22 +76,25 @@ export default function RootLayout({
               t.src=v;s=b.getElementsByTagName(e)[0];
               s.parentNode.insertBefore(t,s)}(window, document,'script',
               'https://connect.facebook.net/en_US/fbevents.js');
-              fbq('init', '1759492982081848');
+              fbq('init', '${FB_PIXEL_ID}');
               fbq('track', 'PageView');
             `,
-          }}
-        />
+            }}
+          />
+        ) : null}
       </head>
       <body className="min-h-full flex flex-col">
-        <noscript>
-          <img
-            height="1"
-            width="1"
-            style={{ display: "none" }}
-            src="https://www.facebook.com/tr?id=4399786953677592&ev=PageView&noscript=1"
-            alt="facebook_pixel"
-          />
-        </noscript>
+        {FB_PIXEL_ID ? (
+          <noscript>
+            <img
+              height="1"
+              width="1"
+              style={{ display: "none" }}
+              src={`https://www.facebook.com/tr?id=${FB_PIXEL_ID}&ev=PageView&noscript=1`}
+              alt="facebook_pixel"
+            />
+          </noscript>
+        ) : null}
         {children}
       </body>
     </html>

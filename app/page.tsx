@@ -17,6 +17,8 @@ type LeadPayload = {
   utm_campaign?: string;
   utm_content?: string;
   utm_term?: string;
+  eventId?: string;
+  pageUrl?: string;
 };
 
 // Yordamchi funksiyalar
@@ -26,6 +28,14 @@ function normalizePhone(v: string) {
 
 function isValidPhone(v: string) {
   return /^\+?\d[\d\s()-]{7,}$/.test(v);
+}
+
+// Pixel (brauzer) va CAPI (server) uchun bir xil event ID — Meta shu orqali dublikatni aniqlaydi
+function generateEventId() {
+  if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
+    return crypto.randomUUID();
+  }
+  return `lead_${Date.now()}_${Math.random().toString(36).slice(2)}`;
 }
 
 function LeadForm() {
@@ -65,6 +75,9 @@ function LeadForm() {
       return;
     }
 
+    // Pixel va CAPI bir xil eventni bitta deb hisoblashi uchun umumiy ID
+    const eventId = generateEventId();
+
     // Payload yig'ish (UTM ma'lumotlari bilan)
     const payload: LeadPayload = {
       fullName: fullName.trim(),
@@ -76,6 +89,8 @@ function LeadForm() {
       utm_campaign: searchParams.get('utm_campaign') ?? '',
       utm_content: searchParams.get('utm_content') ?? '',
       utm_term: searchParams.get('utm_term') ?? '',
+      eventId,
+      pageUrl: typeof window !== 'undefined' ? window.location.href : undefined,
     };
 
     setLoading(true);
@@ -95,6 +110,11 @@ function LeadForm() {
 
       if (typeof window !== 'undefined') {
         sessionStorage.setItem('tb_name', payload.fullName);
+
+        // Meta Pixel (brauzer tomoni) — CAPI bilan bir xil eventID orqali dublikatning oldi olinadi
+        if (window.fbq) {
+          window.fbq('track', 'Lead', {}, { eventID: eventId });
+        }
       }
 
       setSent(true);
@@ -214,17 +234,17 @@ function LeadForm() {
       {/* Tezkor aloqa tugmalari */}
       <div className="flex gap-4 mt-4">
         <a
-          href="tel:+998941448444"
+          href="tel:+998770340222"
           className="flex items-center gap-2 bg-zinc-900 px-4 py-2 rounded-full border border-zinc-800 hover:border-[#ffce00] transition"
         >
           <FaPhoneAlt className="text-[#ffce00] text-sm" />
-          <span className="text-xs font-bold">+998 (94) 144-84-44</span>
+          <span className="text-xs font-bold">+998 (77) 034-02-22</span>
         </a>
       </div>
 
       <div className="flex gap-3 mt-3">
         <a
-          href="https://instagram.com/boostmobileuz"
+          href="https://www.instagram.com/texnoboost/reels/"
           target="_blank"
           rel="noreferrer"
           className="p-3 bg-zinc-900 rounded-full border border-zinc-800 text-pink-500 hover:scale-110 transition"
@@ -232,7 +252,7 @@ function LeadForm() {
           <FaInstagram size={20} />
         </a>
         <a
-          href="https://t.me/boostmobileuz_admin"
+          href="https://t.me/perfectmobileuz_admin"
           target="_blank"
           rel="noreferrer"
           className="p-3 bg-zinc-900 rounded-full border border-zinc-800 text-blue-400 hover:scale-110 transition"
