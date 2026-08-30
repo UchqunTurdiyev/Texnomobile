@@ -244,7 +244,7 @@ function LeadForm() {
 
       <div className="flex gap-3 mt-3">
         <a
-          href="https://instagram.com/boostmobileuz"
+          href="https://www.instagram.com/texnoboost/reels/"
           target="_blank"
           rel="noreferrer"
           className="p-3 bg-zinc-900 rounded-full border border-zinc-800 text-pink-500 hover:scale-110 transition"
